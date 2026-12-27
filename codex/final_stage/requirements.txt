@@ -1,0 +1,12 @@
+# Direct runtime versions for the electrode study, Python 3.13.5.
+# The project uv.lock pins the original environment. Extras stay under codex/.deps.
+-r ../analysis-requirements.txt
+mne==1.13.2
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.10.0
+matplotlib==3.11.2
+pillow==13.0.0
+tqdm==4.70.2
+threadpoolctl==3.8.0
+joblib==1.6.0

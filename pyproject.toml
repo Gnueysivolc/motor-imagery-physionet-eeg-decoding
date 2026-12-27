@@ -1,0 +1,20 @@
+[project]
+name = "mi-project"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Gnueysivolc", email = "clovisyeung1234@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "mne>=1.13.2",
+    "scikit-learn>=1.10.0",
+]
+
+[project.scripts]
+mi-project = "mi_project:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"

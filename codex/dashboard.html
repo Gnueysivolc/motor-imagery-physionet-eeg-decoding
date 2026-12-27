@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motor imagery · Participant explorer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:#18324b;font:15px/1.45 Arial,sans-serif}
+main{max-width:1250px;margin:auto;padding:26px 32px 60px}header{border-bottom:2px solid #163c5c;margin-bottom:16px}
+h1{font-size:30px;letter-spacing:-.7px;margin:6px 0}h2{font-size:18px;margin:0 0 8px}
+p{margin:5px 0 14px;color:#486075}.eyebrow,label,th{font-weight:600;font-size:12px;color:#476077}
+.eyebrow{letter-spacing:1.55px;color:#0072b2}.grid,.controls,.stats{display:grid;gap:14px;margin-bottom:14px}
+.controls{grid-template-columns:1.4fr repeat(4,1fr)}select{display:block;font:15px Arial;color:#142e44;background:white;border:1px solid #c0cfdb;border-radius:5px;padding:9px;width:100%;margin-top:4px}
+section,.stats>div{border:1px solid #dbe4ec;border-radius:7px;background:white;padding:16px;min-width:0;overflow:auto}
+.stats{grid-template-columns:repeat(4,1fr)}.stats>div{padding:11px 16px;font-size:13px}
+strong{display:block;font-size:25px;font-weight:600;font-variant-numeric:tabular-nums}
+.grid{grid-template-columns:1fr 1fr}.plot{height:344px}.plotly{overflow:visible}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid #e4ebf1;white-space:nowrap}
+th{background:#f7f9fb;position:sticky;top:0}th:first-child,td:first-child{text-align:left}
+tbody tr:hover,.active{background:#eef7fd}.scroll{max-height:352px;overflow:auto}
+button{cursor:pointer;color:#006499;background:none;border:0;font-weight:bold;padding:0}
+.title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.title select{width:auto;margin:0;font-size:13px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+small{color:#586c80}#summary{margin-bottom:14px}
+@media(max-width:820px){main{padding:18px}.grid{grid-template-columns:1fr}.controls,.stats{grid-template-columns:1fr 1fr}.plot{height:315px}}
+</style>
+<script>/*PLOTLY*/</script></head>
+<body><main>
+<header><div class="eyebrow">EEGMMIDB &nbsp; / &nbsp; LOCAL EXPLORER</div>
+<h1>Left and right hand imagery</h1>
+<p>Compare scores from models trained separately for each participant. Select a point or participant ID to inspect their folds.</p></header>
+<div class="controls">
+<label>Participants<select id="cohort"><option value="validation">Validation · without S001</option><option value="all">All · including S001</option></select></label>
+<label>Validation method<select id="method"><option value="leave_one_run_out">Cross-run</option><option value="within_session">Within-session</option></select></label>
+<label>Outcome<select id="metric"><option value="roc_auc">ROC-AUC</option><option value="accuracy">Accuracy</option></select></label>
+<label>Reference<select id="ref"></select></label><label>Comparison<select id="model"></select></label></div>
+<div class="stats" id="stats"></div>
+<div class="grid">
+<section><h2 id="pairTitle"></h2><div id="paired" class="plot"></div><small>Above the diagonal, the comparison model scores higher.</small></section>
+<section><h2 id="gapTitle"></h2><div id="gap" class="plot"></div><small>Above the diagonal, training exceeds held-out performance.</small></section>
+</div>
+<section id="summary"><h2>Participant averages</h2><div id="aggregate"></div><small>Each person contributes one fold average. Intervals use 10,000 participant bootstrap samples. Gap = training − test.</small></section>
+<div class="grid"><section><div class="title"><h2>Individual test scores</h2>
+<select id="sort" aria-label="Sort participants"><option value="delta">Largest gain</option><option value="loss">Largest loss</option><option value="candidate">Highest comparison</option><option value="reference">Highest reference</option><option value="id">Participant ID</option></select></div>
+<div id="people" class="scroll"></div></section>
+<section><div class="title"><h2>Participant detail</h2><select id="subject" aria-label="Inspect participant"></select></div>
+<div id="detail"></div></section></div>
+<p>Differences use percentage points for accuracy and original units for ROC-AUC. Small changes may reflect sampling variation. S001 informed development. This dashboard shows successful evaluations only.</p>
+</main>
+<script>
+const D=/*STUDY*/, $=id=>document.getElementById(id), names=Object.keys(D.labels);
+const options=ids=>ids.map(id=>'<option value="'+id+'">'+(D.labels[id]||id)+'</option>').join('');
+$('ref').innerHTML=$('model').innerHTML=options(names);$('model').value='motor_9';
+const table=(heads,rows)=>'<table><thead><tr>'+heads.map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+const label=id=>'<span class="dot" style="background:'+D.colors[id]+'"></span>'+D.labels[id];
+function plot(id,pts,xLabel,yLabel,color,fmt){
+ const axis={range:[-.025,1.025],dtick:.2,gridcolor:'#dce6ef',zeroline:false,tickformat:fmt};
+ const trace={x:pts.map(p=>p.x),y:pts.map(p=>p.y),text:pts.map(p=>p.s),mode:'markers',type:'scatter',
+ marker:{size:pts.map(p=>p.s===$('subject').value?13:8),color:pts.map(p=>p.s===$('subject').value?'#172b40':color(p)),
+ opacity:.81,line:{width:.65,color:'white'}},
+ hovertemplate:'<b>%{text}</b><br>'+xLabel+'  %{x:'+fmt+'}<br>'+yLabel+'  %{y:'+fmt+'}<extra></extra>'};
+ const layout={margin:{l:64,t:8,b:50,r:30},font:{family:'Arial',color:'#314c64',size:12},
+ xaxis:{...axis,title:{text:xLabel},constrain:'domain'},yaxis:{...axis,title:{text:yLabel},scaleanchor:'x',scaleratio:1,constrain:'domain'},
+ shapes:[{type:'line',x0:0,x1:1,y0:0,y1:1,line:{dash:'dash',width:1,color:'#71889a'},layer:'below'}]};
+ const el=$(id);
+ Plotly.react(el,[trace],layout,{responsive:true,displayModeBar:false});
+ if(!el.bound){el.on('plotly_click',e=>inspect(e.points[0].text));el.bound=true}
+}
+function inspect(s){$('subject').value=s;render()}
+function render(){
+ const [c,m,k,a,b]=['cohort','method','metric','ref','model'].map(id=>$(id).value);
+ const rows=D.rows.filter(r=>r.method===m&&(c==='all'||r.subject!=='S001'));
+ const ids=[...new Set(rows.map(r=>r.subject))].sort(), previous=$('subject').value;
+ $('subject').innerHTML=options(ids);if(ids.includes(previous))$('subject').value=previous;
+ const current=$('subject').value, test='test_'+k, train='train_'+k, acc=k==='accuracy';
+ const show=v=>acc?(100*v).toFixed(2)+'%':v.toFixed(4);
+ const diff=v=>(v>1e-12?'+':'')+(acc?(100*v).toFixed(2)+' pp':v.toFixed(4));
+ const data=Object.fromEntries(ids.map(s=>[s,Object.fromEntries(rows.filter(r=>r.subject===s).map(r=>[r.experiment,r]))]));
+ const points=ids.map(s=>({s,x:data[s][a][test],y:data[s][b][test],d:+(data[s][b][test]-data[s][a][test]).toFixed(12)}));
+ const mean=key=>points.reduce((v,p)=>v+p[key],0)/ids.length;
+ const n=points.filter(p=>p.d>0).length;
+ $('stats').innerHTML=[[D.labels[a]+' mean',show(mean('x'))],[D.labels[b]+' mean',show(mean('y'))],['Mean paired change',diff(mean('d'))],['Score increased',n+' / '+ids.length]].map(r=>'<div>'+r[0]+'<strong>'+r[1]+'</strong></div>').join('');
+ $('pairTitle').textContent='Held-out '+(acc?'accuracy':'ROC-AUC');$('gapTitle').textContent=D.labels[b]+' · training and test';
+ plot('paired',points,D.labels[a],D.labels[b],p=>p.d>0?'#0072B2':p.d<0?'#C6570A':'#64748B',acc?'.0%':'.2f');
+ plot('gap',ids.map(s=>({s,x:data[s][b][test],y:data[s][b][train]})),'Test','Training',()=>D.colors[b],acc?'.0%':'.2f');
+ const stats=(name,measure)=>D.aggregates.find(r=>r.cohort===c&&r.method===m&&r.experiment===name&&r.measure===measure);
+ $('aggregate').innerHTML=table(['Configuration','N','Training','Test','95% CI for test mean','Median','SD','Gap'],names.map(name=>{
+ let r=stats(name,test),t=stats(name,train);return [label(name),r.n,show(t.mean),show(r.mean),show(r.ci_low)+' – '+show(r.ci_high),show(r.median),show(r.sd),diff(t.mean-r.mean)]}));
+ const sort=$('sort').value;
+ points.sort((u,v)=>({delta:v.d-u.d,loss:u.d-v.d,candidate:v.y-u.y,reference:v.x-u.x,id:u.s.localeCompare(v.s)})[sort]);
+ $('people').innerHTML=table(['ID',D.labels[a],D.labels[b],'Change'],points.map(p=>['<button data-id="'+p.s+'">'+p.s+'</button>',show(p.x),show(p.y),diff(p.d)]));
+ document.querySelectorAll('[data-id]').forEach(el=>{el.onclick=()=>inspect(el.dataset.id);el.closest('tr').classList.toggle('active',el.dataset.id===current)});
+ const fs=D.folds.filter(r=>r.subject===current&&r.method===m&&r.experiment===b);
+ $('detail').innerHTML=table(['Model','Training','Test','Gap'],names.map(name=>{let r=data[current][name];return [label(name),show(r[train]),show(r[test]),diff(r[train]-r[test])]}))+
+ '<h3>'+D.labels[b]+' · held-out folds</h3>'+table(['Fold','Train n','Test n','Training','Test'],fs.map(r=>[r.held_out_run?'R'+String(r.held_out_run).padStart(2,'0'):r.fold,r.n_train,r.n_test,show(r[train]),show(r[test])]));
+}
+document.querySelectorAll('select').forEach(el=>el.onchange=()=>{if(['ref','model'].includes(el.id)&&$('ref').value===$('model').value)$(el.id==='ref'?'model':'ref').value=names.find(n=>n!==el.value);render()});
+render();
+</script></body></html>

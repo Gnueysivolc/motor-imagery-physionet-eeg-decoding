@@ -1,0 +1,35 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+all_100_subject_trial/
+*.edf
+*.fif
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+.env
+
+# Raw EEG datasets
+*.zip
+*.edf
+*.edf.event
+all_100_subject_trial/
+
+# Python environments
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Secrets
+.env
+
+*.zip
