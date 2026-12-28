@@ -4,6 +4,8 @@ To find out how the number and location of electrode affects the result of binar
 
 I trained a separate classifier for each participant and tested it on a recording run from the same person that the model had never seen. Across **104 participants and 4,680 trials**, the nine sensorimotor electrodes achieved a mean held-out ROC-AUC of **0.6166**, compared with **0.6117** for all 64. To investigate how would the electrode location influences classification performance, I compared nine anatomically selected sensorimotor electrodes against 100 randomly generated nine-electrode configurations. The sensorimotor configuration achieved a higher mean cross-run ROC-AUC (0.6166 vs. 0.5861, unadjusted p = 0.00527) in this exploratory analysis.
 
+![Electrode configurations](figures/electrode_configuration.png)
+
 ## Why I tested electrode placement
 
 For the first participant (S001), switching from 64 electrodes to nine improved cross-run ROC-AUC by 0.1845. Suspecting that 64 electrodes would cause overfitting, I set S001 aside to check whether that result held for other participants. The average gain fell to 0.0050.
@@ -20,6 +22,8 @@ All four layouts below use four common spatial pattern (CSP) components and line
 | Motor 9 | 0.9075 | 0.6166 | 58.87% |
 | Posterior 9 | 0.9051 | 0.5849 | 55.77% |
 | Random 9, average of 100 layouts | 0.8906 | 0.5861 | 55.64% |
+
+![Classification results](figures/results.png)
 
 **Original comparison.** Motor 9 scored higher than Full 64 for 58 participants, lower for 45 and tied for one. The mean paired ROC-AUC difference was +0.0050. The interval allows for both a loss and a gain. The study did not establish that the two layouts are equivalent.
 
